@@ -25,31 +25,32 @@ namespace RateLimiterTask.Core
 
       
         await _semaphore.WaitAsync();
-        try
-        {
-            foreach (var rule in _rules)
-            {
-                TimeSpan delay = rule.GetRequiredDelay();
-                if (delay > maxDelay)
-                {
-                    maxDelay = delay;
-                }
-            }
+try
+{
+    DateTime currentTime = DateTime.UtcNow; 
 
-            if (maxDelay == TimeSpan.Zero)
-            {
-                foreach (var rule in _rules)
-                {
-                    rule.RecordRequest();
-                }
-                break; 
-            }
-        }
-        finally
+    foreach (var rule in _rules)
+    {
+        TimeSpan delay = rule.GetRequiredDelay(currentTime); 
+        if (delay > maxDelay)
         {
-            _semaphore.Release(); 
+            maxDelay = delay;
         }
+    }
 
+    if (maxDelay == TimeSpan.Zero)
+    {
+        foreach (var rule in _rules)
+        {
+            rule.RecordRequest(currentTime); 
+        }
+        break; 
+    }
+}
+finally
+{
+    _semaphore.Release(); 
+}
         if (maxDelay > TimeSpan.Zero)
         {
             await Task.Delay(maxDelay);

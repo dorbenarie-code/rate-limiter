@@ -16,26 +16,29 @@ namespace RateLimiterTask.Core
             _requestTimestamps = new Queue<DateTime>();
         }
 
-        public TimeSpan GetRequiredDelay()
-        {
-            var now = DateTime.UtcNow;
+       public TimeSpan GetRequiredDelay(DateTime currentTime) 
+{
+    
+    while (_requestTimestamps.Count > 0 && currentTime - _requestTimestamps.Peek() > _timeWindow)
+    {
+        _requestTimestamps.Dequeue();
+    }
 
-            while (_requestTimestamps.Count > 0 && now - _requestTimestamps.Peek() > _timeWindow)
-            {
-                _requestTimestamps.Dequeue();
-            }
+    if (_requestTimestamps.Count >= _maxRequests)
+    {
+        var oldestRequest = _requestTimestamps.Peek();
+        var timeToWait = (oldestRequest + _timeWindow) - currentTime;
+        
+        return timeToWait > TimeSpan.Zero ? timeToWait : TimeSpan.Zero;
+    }
 
-            if (_requestTimestamps.Count >= _maxRequests)
-            {
-                var oldestRequest = _requestTimestamps.Peek();
-                var timeToWait = (oldestRequest + _timeWindow) - now;
-                
-                return timeToWait > TimeSpan.Zero ? timeToWait : TimeSpan.Zero;
-            }
+    return TimeSpan.Zero;
+}
 
-            return TimeSpan.Zero;
-        }
-
+public void RecordRequest(DateTime currentTime) 
+{
+    _requestTimestamps.Enqueue(currentTime); 
+}
         public void RecordRequest()
         {
             _requestTimestamps.Enqueue(DateTime.UtcNow);
